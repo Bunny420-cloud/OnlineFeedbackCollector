@@ -132,6 +132,11 @@ def apply_security_and_cors_headers(response):
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
 
+    if not request.path.startswith("/static/") and not request.path.startswith("/qr/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+
     if request.path.startswith("/api/"):
         allowed_raw = (current_app.config.get("ALLOWED_ORIGINS") or "*").strip()
         if not allowed_raw or allowed_raw == "*":

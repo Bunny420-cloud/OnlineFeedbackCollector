@@ -4,7 +4,7 @@ from backend.app.ai import ChatbotService, get_gemini_model, is_gemini_configure
 from backend.app.extensions import db
 from backend.app.middleware import check_rate_limit, get_current_user, is_api_authorized, role_required
 from backend.app.models import ROLE_ADMIN, ROLE_STAFF
-from backend.app.repositories import ComplaintRepository, FeedbackRepository
+from backend.app.repositories import ChatRepository, ComplaintRepository, FeedbackRepository
 from backend.app.services import AnalyticsService, FeedbackService
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
@@ -103,6 +103,31 @@ def chat():
         user_id=user["id"] if user else None,
     )
     return jsonify(res), 200 if res.get("success") else 400
+
+
+@api_bp.route("/chat/history", methods=["GET", "OPTIONS"])
+def chat_history():
+    if request.method == "OPTIONS":
+        return ("", 204)
+
+    session_id = (request.args.get("session_id") or "").strip()
+    if not session_id:
+        return jsonify({"success": True, "messages": []}), 200
+
+    rows = ChatRepository.get_messages(session_id, limit=50)
+    return jsonify({
+        "success": True,
+        "session_id": session_id,
+        "messages": [
+            {
+                "role": "bot" if r["role"] == "assistant" else r["role"],
+                "text": r["content"],
+                "created_at": str(r["created_at"]),
+            }
+            for r in rows
+            if r["role"] in ("user", "assistant")
+        ],
+    }), 200
 
 
 @api_bp.route("/complaints/<string:reference_id>", methods=["GET", "OPTIONS"])

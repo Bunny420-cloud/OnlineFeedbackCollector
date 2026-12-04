@@ -7,6 +7,11 @@ from backend.app.services import AnalyticsService, FeedbackService
 public_bp = Blueprint("public", __name__)
 
 
+@public_bp.route("/favicon.ico", methods=["GET"])
+def favicon():
+    return ("", 204)
+
+
 @public_bp.route("/", methods=["GET"])
 def index():
     categories = CategoryRepository.list_all(active_only=True)

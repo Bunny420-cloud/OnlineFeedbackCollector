@@ -149,7 +149,12 @@ def profile():
             flash("Profile updated successfully." if ok else err, "success" if ok else "danger")
         return redirect(url_for("auth.profile"))
 
-    my_feedback, _ = FeedbackRepository.list_filtered(user_id=user["id"], limit=25, offset=0)
+    my_feedback, _ = FeedbackRepository.list_filtered(
+        user_id=user["id"],
+        user_email=user.get("email") or "",
+        limit=25,
+        offset=0,
+    )
     my_complaints = [
         ComplaintRepository.get_by_reference_id(f["complaint_reference_id"])
         for f in my_feedback

@@ -69,6 +69,70 @@ function initFeedbackFormValidation() {
     const alertBox = document.getElementById('formAlertBox');
     if (!form) return;
 
+    const DRAFT_KEY = 'feedbackai_form_draft';
+    const hasQueryDept = new URLSearchParams(window.location.search).has('dept');
+    const hasQueryCat = new URLSearchParams(window.location.search).has('category');
+
+    function saveDraft() {
+        try {
+            const ratingEl = document.querySelector('.star-rating-wrapper input[type="radio"]:checked');
+            const draft = {
+                name: (document.getElementById('name') || {}).value || '',
+                email: (document.getElementById('email') || {}).value || '',
+                category_id: (document.getElementById('category_id') || {}).value || '',
+                department_id: (document.getElementById('department_id') || {}).value || '',
+                rating: ratingEl ? ratingEl.value : '',
+                comments: (document.getElementById('comments') || {}).value || '',
+                suggestions: (document.getElementById('suggestions') || {}).value || '',
+                is_anonymous: Boolean((document.getElementById('isAnonymousToggle') || {}).checked)
+            };
+            localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        } catch {
+            // Ignore storage errors
+        }
+    }
+
+    function restoreDraft() {
+        try {
+            const raw = localStorage.getItem(DRAFT_KEY);
+            if (!raw) return;
+            const draft = JSON.parse(raw);
+            if (!draft || typeof draft !== 'object') return;
+
+            const nameEl = document.getElementById('name');
+            const emailEl = document.getElementById('email');
+            const catEl = document.getElementById('category_id');
+            const deptEl = document.getElementById('department_id');
+            const commentsEl = document.getElementById('comments');
+            const suggestionsEl = document.getElementById('suggestions');
+            const anonEl = document.getElementById('isAnonymousToggle');
+
+            if (nameEl && !nameEl.value && draft.name) nameEl.value = draft.name;
+            if (emailEl && !emailEl.value && draft.email) emailEl.value = draft.email;
+            if (catEl && !hasQueryCat && draft.category_id) catEl.value = draft.category_id;
+            if (deptEl && !hasQueryDept && draft.department_id) deptEl.value = draft.department_id;
+            if (commentsEl && draft.comments) commentsEl.value = draft.comments;
+            if (suggestionsEl && draft.suggestions) suggestionsEl.value = draft.suggestions;
+            if (anonEl && typeof draft.is_anonymous === 'boolean') {
+                anonEl.checked = draft.is_anonymous;
+                anonEl.dispatchEvent(new Event('change'));
+            }
+            if (draft.rating) {
+                const star = document.getElementById(`star${draft.rating}`);
+                if (star) {
+                    star.checked = true;
+                    star.dispatchEvent(new Event('change'));
+                }
+            }
+        } catch {
+            // Ignore storage errors
+        }
+    }
+
+    restoreDraft();
+    form.addEventListener('input', saveDraft);
+    form.addEventListener('change', saveDraft);
+
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (alertBox) alertBox.classList.add('d-none');
@@ -144,6 +208,7 @@ function initFeedbackFormValidation() {
 
             const result = await response.json();
             if (response.ok && result.success) {
+                try { localStorage.removeItem(DRAFT_KEY); } catch {}
                 let extra = `Reference ID: ${result.reference_id}`;
                 if (result.complaint_reference_id) {
                     extra += ` | Complaint Ticket: ${result.complaint_reference_id} (trackable on Track Status page)`;
@@ -326,10 +391,18 @@ function createChatController({ messagesBox, form, input, sendBtn, statusBadge, 
 
     function loadHistory() {
         try {
-            const parsed = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || '[]');
+            const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
             return Array.isArray(parsed) && parsed.length ? parsed : [{ role: 'bot', text: WELCOME }];
         } catch {
             return [{ role: 'bot', text: WELCOME }];
+        }
+    }
+
+    function saveHistory(items) {
+        try {
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+        } catch {
+            // Ignore storage errors
         }
     }
 
@@ -346,12 +419,29 @@ function createChatController({ messagesBox, form, input, sendBtn, statusBadge, 
         messagesBox.scrollTop = messagesBox.scrollHeight;
     }
 
+    async function hydrateFromServer() {
+        let sid = null;
+        try { sid = localStorage.getItem(SESSION_KEY); } catch {}
+        if (!sid) return;
+        try {
+            const res = await fetch(`/api/chat/history?session_id=${encodeURIComponent(sid)}`);
+            const data = await res.json();
+            if (res.ok && data.success && Array.isArray(data.messages) && data.messages.length) {
+                history = [{ role: 'bot', text: WELCOME }, ...data.messages];
+                saveHistory(history);
+                render();
+            }
+        } catch {
+            // Ignore hydration failure
+        }
+    }
+
     async function sendMessage(raw) {
         const text = raw.trim();
         if (!text) return;
 
         history.push({ role: 'user', text });
-        sessionStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+        saveHistory(history);
         render();
         input.value = '';
 
@@ -365,19 +455,23 @@ function createChatController({ messagesBox, form, input, sendBtn, statusBadge, 
         if (sendBtn) sendBtn.disabled = true;
 
         try {
+            let sid = null;
+            try { sid = localStorage.getItem(SESSION_KEY); } catch {}
             const res = await fetch('/api/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify({
                     message: text,
-                    session_id: sessionStorage.getItem(SESSION_KEY) || null
+                    session_id: sid || null
                 })
             });
             const data = await res.json();
             typing.remove();
 
             if (res.ok && data.success) {
-                if (data.session_id) sessionStorage.setItem(SESSION_KEY, data.session_id);
+                if (data.session_id) {
+                    try { localStorage.setItem(SESSION_KEY, data.session_id); } catch {}
+                }
                 if (statusBadge) {
                     statusBadge.textContent = data.provider === 'gemini' ? 'Powered by Gemini AI' : 'FeedbackAI Assistant';
                 }
@@ -389,7 +483,7 @@ function createChatController({ messagesBox, form, input, sendBtn, statusBadge, 
             typing.remove();
             history.push({ role: 'bot', text: 'Network error contacting FeedbackAI Assistant.' });
         } finally {
-            sessionStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+            saveHistory(history);
             render();
             input.disabled = false;
             if (sendBtn) sendBtn.disabled = false;
@@ -411,13 +505,16 @@ function createChatController({ messagesBox, form, input, sendBtn, statusBadge, 
     if (resetBtn) {
         resetBtn.addEventListener('click', () => {
             history = [{ role: 'bot', text: WELCOME }];
-            sessionStorage.removeItem(HISTORY_KEY);
-            sessionStorage.removeItem(SESSION_KEY);
+            try {
+                localStorage.removeItem(HISTORY_KEY);
+                localStorage.removeItem(SESSION_KEY);
+            } catch {}
             render();
         });
     }
 
     render();
+    hydrateFromServer();
     return { render };
 }
 

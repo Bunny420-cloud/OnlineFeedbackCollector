@@ -103,6 +103,7 @@ class FeedbackRepository:
         date_from: str = "",
         date_to: str = "",
         user_id=None,
+        user_email: str = "",
         limit: int = 50,
         offset: int = 0,
     ):
@@ -139,7 +140,10 @@ class FeedbackRepository:
         if date_to:
             conditions.append("SUBSTR(CAST(f.date_submitted AS TEXT), 1, 10) <= ?")
             params.append(date_to.strip())
-        if user_id:
+        if user_id and user_email:
+            conditions.append("(f.user_id = ? OR (f.is_anonymous = 0 AND LOWER(f.email) = LOWER(?)))")
+            params.extend([int(user_id), user_email.strip()])
+        elif user_id:
             conditions.append("f.user_id = ?")
             params.append(int(user_id))
 

@@ -83,17 +83,65 @@ def test_legacy_migration_preserves_data(app_client):
 
 def test_public_pages_and_health(app_client):
     _, client = app_client
-    assert client.get("/").status_code == 200
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "no-store" in home.headers.get("Cache-Control", "")
     assert client.get("/portal").status_code == 200
     assert client.get("/assistant").status_code == 200
     assert client.get("/track").status_code == 200
     assert client.get("/login").status_code == 200
     assert client.get("/register").status_code == 200
+    assert client.get("/favicon.ico").status_code == 204
 
     health = client.get("/api/health")
     assert health.status_code == 200
     data = health.get_json()
     assert data["db_connected"] is True
+
+
+def test_prelogin_email_submission_visible_on_profile_and_chat_history(app_client):
+    _, client = app_client
+
+    # Submit non-anonymous feedback before logging in
+    sub = client.post(
+        "/submit-feedback",
+        data=json.dumps({
+            "name": "Riya Prelogin",
+            "email": "riya.pre@college.edu",
+            "rating": 5,
+            "comments": "Submitted before signing in.",
+        }),
+        content_type="application/json",
+    )
+    assert sub.status_code == 201
+    ref_id = sub.get_json()["reference_id"]
+
+    # Register with same email -> profile should show pre-login submission
+    reg = client.post(
+        "/register",
+        data={
+            "full_name": "Riya Prelogin",
+            "username": "riya_pre",
+            "email": "riya.pre@college.edu",
+            "password": "StudentPass123",
+        },
+        follow_redirects=False,
+    )
+    assert reg.status_code == 302
+    profile_page = client.get("/profile")
+    assert profile_page.status_code == 200
+    assert ref_id.encode() in profile_page.data
+
+    # Chat message persists in DB and can be hydrated via /api/chat/history
+    chat_res = client.post(
+        "/api/chat",
+        data=json.dumps({"message": "How do I submit feedback?"}),
+        content_type="application/json",
+    )
+    sid = chat_res.get_json()["session_id"]
+    hist = client.get(f"/api/chat/history?session_id={sid}")
+    assert hist.status_code == 200
+    assert len(hist.get_json()["messages"]) == 2
 
 
 def test_student_registration_and_rbac_protection(app_client):
