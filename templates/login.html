@@ -1,0 +1,61 @@
+{% extends "layout.html" %}
+
+{% block title %}Sign In — FeedbackAI{% endblock %}
+
+{% block content %}
+<main class="container py-5 flex-grow-1 d-flex align-items-center justify-content-center">
+    <div class="glass-card p-4 p-md-5 w-100" style="max-width: 450px;">
+        <div class="text-center mb-4">
+            <div class="brand-icon mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.4rem;">
+                <i class="fas fa-user-shield"></i>
+            </div>
+            <h3 class="fw-bold text-white mb-1">Sign In to FeedbackAI</h3>
+            <p class="text-secondary small mb-0">Students, Department Staff &amp; Administrators</p>
+        </div>
+
+        {% if needs_setup %}
+        <div class="alert-custom alert-warning-custom mb-4">
+            <i class="fas fa-key fa-lg"></i>
+            <div class="small">
+                No administrator account exists yet. <a href="{{ url_for('auth.initial_setup') }}" class="text-white fw-bold text-decoration-underline">Run one-time Admin Setup</a> or configure <code>ADMIN_USERNAME</code> &amp; <code>ADMIN_PASSWORD</code> in <code>.env</code>.
+            </div>
+        </div>
+        {% endif %}
+
+        <form action="{{ url_for('auth.login') }}" method="POST" novalidate>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+            <div class="mb-3">
+                <label for="username" class="form-label">Username or Email</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-dark border-end-0 border-white border-opacity-10 text-muted"><i class="fas fa-user"></i></span>
+                    <input type="text" class="form-control border-start-0 ps-2" id="username" name="username" placeholder="Enter username or email" required autofocus>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label for="password" class="form-label">Password</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-dark border-end-0 border-white border-opacity-10 text-muted"><i class="fas fa-lock"></i></span>
+                    <input type="password" class="form-control border-start-0 ps-2" id="password" name="password" placeholder="Enter your password" required>
+                </div>
+            </div>
+
+            <div class="d-grid mb-3">
+                <button type="submit" class="btn btn-primary-gradient btn-lg fs-6 fw-bold">
+                    <i class="fas fa-right-to-bracket me-2"></i> Sign In
+                </button>
+            </div>
+        </form>
+
+        <div class="text-center small text-secondary mt-3">
+            New student? <a href="{{ url_for('auth.register') }}" class="text-info fw-semibold">Create a Student Account</a>
+        </div>
+        <div class="text-center mt-2">
+            <a href="{{ url_for('public.index') }}" class="text-muted small text-decoration-none">
+                <i class="fas fa-arrow-left me-1"></i> Back to Public Portal
+            </a>
+        </div>
+    </div>
+</main>
+{% endblock %}

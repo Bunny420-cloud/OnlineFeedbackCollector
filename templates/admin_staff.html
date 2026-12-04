@@ -1,0 +1,63 @@
+{% extends "layout.html" %}
+
+{% block title %}Staff Management — FeedbackAI{% endblock %}
+
+{% block content %}
+<main class="container-fluid max-width-container py-4 flex-grow-1">
+    <h2 class="fw-bold text-white mb-4">Department Staff Management</h2>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="glass-card">
+                <h5 class="fw-bold text-white mb-3"><i class="fas fa-user-plus text-primary me-2"></i>Create Staff Account</h5>
+                <form method="POST" action="{{ url_for('admin.staff_management') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="create_staff">
+                    <div class="mb-2"><input type="text" class="form-control form-control-sm" name="full_name" placeholder="Full Name" required></div>
+                    <div class="mb-2"><input type="text" class="form-control form-control-sm" name="username" placeholder="Username" required></div>
+                    <div class="mb-2"><input type="email" class="form-control form-control-sm" name="email" placeholder="Staff Email" required></div>
+                    <div class="mb-2">
+                        <select class="form-select form-select-sm" name="department_id" required>
+                            <option value="">Assign Department...</option>
+                            {% for d in departments %}<option value="{{ d.id }}">{{ d.name }} ({{ d.code }})</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3"><input type="password" class="form-control form-control-sm" name="password" placeholder="Password (8+ chars &amp; number)" required></div>
+                    <button type="submit" class="btn btn-primary-gradient btn-sm w-100">Create Staff Account</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="glass-card p-0">
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead><tr><th>Staff Member</th><th>Username</th><th>Department</th><th>Status</th><th>Action</th></tr></thead>
+                        <tbody>
+                            {% for s in staff_list %}
+                            <tr>
+                                <td><div class="fw-bold text-white">{{ s.full_name }}</div><div class="small text-muted">{{ s.email }}</div></td>
+                                <td class="font-monospace small">{{ s.username }}</td>
+                                <td>{{ s.department_name or 'Unassigned' }}</td>
+                                <td><span class="badge {{ 'bg-success' if s.is_active else 'bg-secondary' }}">{{ 'Active' if s.is_active else 'Disabled' }}</span></td>
+                                <td>
+                                    <form method="POST" action="{{ url_for('admin.staff_management') }}">
+                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="action" value="toggle_user">
+                                        <input type="hidden" name="user_id" value="{{ s.id }}">
+                                        <input type="hidden" name="is_active" value="{{ 0 if s.is_active else 1 }}">
+                                        <button type="submit" class="btn btn-outline-warning btn-sm">{{ 'Disable' if s.is_active else 'Enable' }}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center py-4 text-muted">No staff accounts created yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

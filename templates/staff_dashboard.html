@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+
+{% block title %}Department Staff Portal — FeedbackAI{% endblock %}
+
+{% block content %}
+<main class="container-fluid max-width-container py-4 flex-grow-1">
+    <div class="mb-4">
+        <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 mb-1">Department Staff Portal</span>
+        <h2 class="fw-bold text-white mb-0">{{ user.department_name or 'Assigned Department' }} Workspace</h2>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="stat-card"><div class="stat-icon icon-purple"><i class="fas fa-ticket"></i></div><div><div class="stat-value">{{ assigned_complaints|length }}</div><div class="stat-label">Assigned to Me</div></div></div></div>
+        <div class="col-md-3"><div class="stat-card"><div class="stat-icon icon-gold"><i class="fas fa-hourglass-half"></i></div><div><div class="stat-value">{{ analytics.kpis.pending_complaints }}</div><div class="stat-label">Dept Pending</div></div></div></div>
+        <div class="col-md-3"><div class="stat-card"><div class="stat-icon icon-emerald"><i class="fas fa-check-circle"></i></div><div><div class="stat-value">{{ analytics.kpis.resolved_complaints }}</div><div class="stat-label">Dept Resolved</div></div></div></div>
+        <div class="col-md-3"><div class="stat-card"><div class="stat-icon icon-gold"><i class="fas fa-star"></i></div><div><div class="stat-value">{{ analytics.kpis.avg_rating }}</div><div class="stat-label">Dept Avg Rating</div></div></div></div>
+    </div>
+
+    <div class="glass-card p-0">
+        <div class="p-4 border-bottom border-white border-opacity-10">
+            <h5 class="fw-bold text-white mb-0">Assigned &amp; Department Complaints</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-custom align-middle">
+                <thead><tr><th>Reference</th><th>Title</th><th>Priority</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% for c in dept_complaints %}
+                    <tr>
+                        <td class="font-monospace small text-info">{{ c.reference_id }}</td>
+                        <td>{{ c.title }}</td>
+                        <td><span class="badge priority-badge priority-{{ c.priority }}">{{ c.priority|upper }}</span></td>
+                        <td><span class="badge status-badge">{{ c.status }}</span></td>
+                        <td class="small text-muted font-monospace">{{ c.updated_at }}</td>
+                        <td><a href="{{ url_for('admin.complaint_detail', complaint_id=c.id) }}" class="btn btn-outline-info btn-sm">Update</a></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center py-4 text-muted">No complaints assigned to this department yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+{% endblock %}

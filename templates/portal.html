@@ -1,0 +1,109 @@
+{% extends "layout.html" %}
+
+{% block title %}Student Feedback Portal — FeedbackAI{% endblock %}
+
+{% block content %}
+<main class="container py-4 flex-grow-1">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="glass-card">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4 pb-3 border-bottom border-white border-opacity-10">
+                    <div>
+                        <span class="badge bg-primary bg-opacity-10 text-info border border-info border-opacity-25 mb-2">
+                            {% if channel == 'qr' %}<i class="fas fa-qrcode me-1"></i> QR Code Portal{% else %}<i class="fas fa-graduation-cap me-1"></i> Student Feedback Portal{% endif %}
+                        </span>
+                        <h2 class="fw-bold text-white mb-1">Share Your Campus Feedback</h2>
+                        <p class="text-secondary small mb-0">Select a category &amp; department, rate your experience, and receive a live tracking Reference ID.</p>
+                    </div>
+                    <a href="{{ url_for('public.assistant') }}" class="btn btn-outline-info btn-sm rounded-3">
+                        <i class="fas fa-robot me-1"></i> Prefer Chatting? Use AI Assistant
+                    </a>
+                </div>
+
+                <div id="formAlertBox" class="alert-custom d-none"></div>
+
+                <form id="feedbackForm" novalidate>
+                    <input type="hidden" name="submission_channel" value="{{ channel }}">
+                    <input type="hidden" name="source" value="{{ channel }}">
+
+                    <div class="form-check form-switch mb-4 p-3 rounded-3 bg-dark bg-opacity-50 border border-white border-opacity-10 d-flex align-items-center justify-content-between">
+                        <div>
+                            <label class="form-check-label fw-bold text-white" for="isAnonymousToggle">
+                                <i class="fas fa-user-secret text-info me-2"></i> Submit Anonymously
+                            </label>
+                            <div class="small text-secondary">Your identity will not be stored or shown to staff or administrators.</div>
+                        </div>
+                        <input class="form-check-input ms-3" type="checkbox" role="switch" id="isAnonymousToggle" name="is_anonymous">
+                    </div>
+
+                    <div class="row g-3 mb-3" id="identityFieldsGroup">
+                        <div class="col-md-6">
+                            <label for="name" class="form-label">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name" value="{{ current_user.full_name if current_user else '' }}" placeholder="e.g. Priya Nair" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">College Email <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="email" name="email" value="{{ current_user.email if current_user else '' }}" placeholder="e.g. priya@college.edu" required>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="category_id" class="form-label">Feedback Category <span class="text-danger">*</span></label>
+                            <select class="form-select" id="category_id" name="category_id">
+                                {% for cat in categories %}
+                                    <option value="{{ cat.id }}" {% if selected_cat_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="department_id" class="form-label">Department / Facility</label>
+                            <select class="form-select" id="department_id" name="department_id">
+                                <option value="">Auto-route from Category</option>
+                                {% for dept in departments %}
+                                    <option value="{{ dept.id }}" {% if selected_dept_id == dept.id %}selected{% endif %}>{{ dept.name }} ({{ dept.code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label d-block">Overall Rating (1 to 5 Stars) <span class="text-danger">*</span></label>
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 p-3 rounded-4 bg-dark bg-opacity-50 border border-white border-opacity-10">
+                            <div class="star-rating-wrapper">
+                                <input type="radio" id="star5" name="rating" value="5" />
+                                <label for="star5" title="5 Stars - Excellent">★</label>
+                                <input type="radio" id="star4" name="rating" value="4" />
+                                <label for="star4" title="4 Stars - Very Good">★</label>
+                                <input type="radio" id="star3" name="rating" value="3" />
+                                <label for="star3" title="3 Stars - Good">★</label>
+                                <input type="radio" id="star2" name="rating" value="2" />
+                                <label for="star2" title="2 Stars - Fair">★</label>
+                                <input type="radio" id="star1" name="rating" value="1" />
+                                <label for="star1" title="1 Star - Poor">★</label>
+                            </div>
+                            <div class="rating-badge-preview" id="ratingPreviewLabel">Select 1-5 Stars</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="comments" class="form-label">Detailed Feedback / Issue Description <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="comments" name="comments" rows="4" placeholder="Describe what happened, location, or what you appreciated..." required></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="suggestions" class="form-label">Actionable Suggestions <span class="text-muted small">(Optional)</span></label>
+                        <textarea class="form-control" id="suggestions" name="suggestions" rows="2" placeholder="How can we resolve or improve this?"></textarea>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" id="submitBtn" class="btn btn-primary-gradient btn-lg">
+                            <i class="fas fa-paper-plane me-2"></i> Submit Feedback
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

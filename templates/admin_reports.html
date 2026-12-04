@@ -1,0 +1,39 @@
+{% extends "layout.html" %}
+
+{% block title %}Reports &amp; Analytics — FeedbackAI{% endblock %}
+
+{% block content %}
+<main class="container-fluid max-width-container py-4 flex-grow-1">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold text-white mb-0">Reports &amp; Analytics</h2>
+            <p class="small text-secondary mb-0">Download structured CSV datasets, executive PDF reports, and department QR posters.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('admin.export_csv') }}" class="btn btn-success"><i class="fas fa-file-csv me-2"></i>Download CSV Report</a>
+            <a href="{{ url_for('admin.export_pdf') }}" class="btn btn-primary-gradient"><i class="fas fa-file-pdf me-2"></i>Download PDF Report</a>
+        </div>
+    </div>
+
+    <div class="glass-card mb-4">
+        <h5 class="fw-bold text-white mb-3">Department Performance Summary</h5>
+        <div class="table-responsive">
+            <table class="table table-custom">
+                <thead><tr><th>Department</th><th>Submissions</th><th>Avg Rating</th><th>Negative Count</th></tr></thead>
+                <tbody>
+                    {% for d in analytics.charts.department_comparison %}
+                    <tr>
+                        <td class="fw-bold text-white">{{ d.name }}</td>
+                        <td>{{ d.count }}</td>
+                        <td class="text-warning">{{ d.avg_rating }} / 5.0</td>
+                        <td class="text-danger">{{ d.negative_count }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="text-center text-muted">No department data available yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+{% endblock %}

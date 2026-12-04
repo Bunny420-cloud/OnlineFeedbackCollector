@@ -1,0 +1,107 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ complaint.reference_id }} — Complaint Detail{% endblock %}
+
+{% block content %}
+<main class="container py-4 flex-grow-1">
+    <a href="{{ url_for('admin.complaint_management') if current_user.role_name == 'admin' else url_for('staff.dashboard') }}" class="btn btn-outline-light btn-sm border-opacity-25 mb-3">
+        <i class="fas fa-arrow-left me-1"></i> Back
+    </a>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="glass-card mb-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <span class="badge bg-primary bg-opacity-25 text-info font-monospace mb-1">{{ complaint.reference_id }}</span>
+                        <h3 class="fw-bold text-white mb-1">{{ complaint.title }}</h3>
+                        <div class="small text-secondary">
+                            {{ complaint.department_name or 'General' }} &bull; {{ complaint.category_name or 'Other Issues' }} &bull; Rating: <strong class="text-warning">{{ complaint.rating }}/5</strong>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge priority-badge priority-{{ complaint.priority }}">{{ complaint.priority|upper }}</span>
+                        <span class="badge status-badge ms-1">{{ complaint.status }}</span>
+                    </div>
+                </div>
+
+                <div class="small text-secondary mb-3">
+                    Submitted by: <strong class="text-white">{{ 'Anonymous' if complaint.is_anonymous else complaint.submitter_name }}</strong>
+                    {% if not complaint.is_anonymous and complaint.submitter_email %} ({{ complaint.submitter_email }}){% endif %}
+                </div>
+
+                <p class="p-3 rounded-3 bg-dark bg-opacity-50 border border-white border-opacity-10 text-light">{{ complaint.description }}</p>
+
+                {% if complaint.ai_summary %}
+                <div class="small text-info mb-2"><i class="fas fa-brain me-1"></i> <strong>AI Summary:</strong> {{ complaint.ai_summary }}</div>
+                {% endif %}
+                {% if complaint.ai_recommendation %}
+                <div class="small text-secondary"><i class="fas fa-lightbulb text-warning me-1"></i> <strong>Suggested Action:</strong> {{ complaint.ai_recommendation }}</div>
+                {% endif %}
+            </div>
+
+            <div class="glass-card">
+                <h5 class="fw-bold text-white mb-3"><i class="fas fa-history text-info me-2"></i>Status Change History</h5>
+                <ul class="timeline-list list-unstyled mb-0">
+                    {% for h in history %}
+                    <li class="timeline-item">
+                        <div class="d-flex justify-content-between">
+                            <strong class="text-info">{% if h.old_status %}{{ h.old_status }} &rarr; {% endif %}{{ h.new_status }}</strong>
+                            <span class="small text-muted font-monospace">{{ h.changed_at }}</span>
+                        </div>
+                        <div class="small text-secondary">{{ h.note }} {% if h.changed_by_name %}<em>(by {{ h.changed_by_name }})</em>{% endif %}</div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            {% if current_user.role_name == 'admin' %}
+            <div class="glass-card mb-4">
+                <h5 class="fw-bold text-white mb-3"><i class="fas fa-user-check text-primary me-2"></i>Assign to Staff</h5>
+                <form action="{{ url_for('admin.assign_complaint', complaint_id=complaint.id) }}" method="POST">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small">Staff / Admin Assignee</label>
+                        <select class="form-select" name="staff_user_id" required>
+                            <option value="">Select staff member...</option>
+                            {% for s in staff_users %}
+                            <option value="{{ s.id }}" {% if complaint.assigned_staff_id == s.id %}selected{% endif %}>
+                                {{ s.full_name }} ({{ s.role_name }}{% if s.department_code %} - {{ s.department_code }}{% endif %})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Assignment Note</label>
+                        <input type="text" class="form-control" name="notes" placeholder="Instructions for staff...">
+                    </div>
+                    <button type="submit" class="btn btn-primary-gradient w-100">Assign Ticket</button>
+                </form>
+            </div>
+            {% endif %}
+
+            <div class="glass-card">
+                <h5 class="fw-bold text-white mb-3"><i class="fas fa-arrows-rotate text-success me-2"></i>Update Status &amp; Resolution</h5>
+                <form action="{{ url_for('admin.update_complaint_status', complaint_id=complaint.id) }}" method="POST">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small">New Status</label>
+                        <select class="form-select" name="status" required>
+                            {% for s in statuses %}
+                            <option value="{{ s }}" {% if complaint.status == s %}selected{% endif %}>{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Resolution / Progress Notes</label>
+                        <textarea class="form-control" name="resolution_notes" rows="3" placeholder="Document inspection or resolution steps...">{{ complaint.resolution_notes }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 fw-bold">Save Status Update</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

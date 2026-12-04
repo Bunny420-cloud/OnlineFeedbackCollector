@@ -1,0 +1,84 @@
+{% extends "layout.html" %}
+
+{% block title %}User Profile — FeedbackAI{% endblock %}
+
+{% block content %}
+<main class="container py-4 flex-grow-1">
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="glass-card mb-4">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="brand-icon" style="width:52px;height:52px;"><i class="fas fa-user"></i></div>
+                    <div>
+                        <h4 class="fw-bold text-white mb-0">{{ user.full_name }}</h4>
+                        <span class="badge bg-primary bg-opacity-25 text-info text-uppercase">{{ user.role_name }}</span>
+                        {% if user.department_name %}
+                            <span class="badge bg-dark border border-white border-opacity-10 text-secondary">{{ user.department_name }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <form action="{{ url_for('auth.profile') }}" method="POST" class="mb-4">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="update_profile">
+                    <div class="mb-3">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-control" name="full_name" value="{{ user.full_name }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" name="email" value="{{ user.email }}" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary-gradient btn-sm px-4">Save Profile</button>
+                </form>
+
+                <hr class="border-white border-opacity-10">
+                <h6 class="fw-bold text-white mb-3">Change Password</h6>
+                <form action="{{ url_for('auth.profile') }}" method="POST">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="change_password">
+                    <div class="mb-2">
+                        <input type="password" class="form-control" name="current_password" placeholder="Current password" required>
+                    </div>
+                    <div class="mb-3">
+                        <input type="password" class="form-control" name="new_password" placeholder="New password (min 8 chars + number)" required>
+                    </div>
+                    <button type="submit" class="btn btn-outline-info btn-sm px-4">Update Password</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="glass-card mb-4">
+                <h5 class="fw-bold text-white mb-3"><i class="fas fa-clock-rotate-left text-info me-2"></i>My Submitted Feedback</h5>
+                {% if my_feedback %}
+                    <div class="table-responsive">
+                        <table class="table table-custom table-sm">
+                            <thead><tr><th>Ref ID</th><th>Category</th><th>Rating</th><th>Status</th><th>Date</th></tr></thead>
+                            <tbody>
+                                {% for fb in my_feedback %}
+                                <tr>
+                                    <td class="font-monospace small text-info">{{ fb.reference_id }}</td>
+                                    <td>{{ fb.category_name or 'Other' }}</td>
+                                    <td class="text-warning">{{ fb.rating }}/5</td>
+                                    <td>
+                                        {% if fb.complaint_reference_id %}
+                                            <a href="{{ url_for('public.track_complaint', ref=fb.complaint_reference_id) }}" class="badge bg-warning bg-opacity-25 text-warning text-decoration-none">{{ fb.complaint_status }}</a>
+                                        {% else %}
+                                            <span class="badge bg-success bg-opacity-25 text-success">Recorded</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="small text-muted">{{ fb.date_submitted }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="small text-secondary mb-0">You haven't submitted feedback while signed in yet. <a href="{{ url_for('public.portal') }}" class="text-info">Open Student Portal</a>.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

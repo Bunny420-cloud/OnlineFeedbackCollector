@@ -1,0 +1,46 @@
+{% extends "layout.html" %}
+
+{% block title %}Student Registration — FeedbackAI{% endblock %}
+
+{% block content %}
+<main class="container py-5 flex-grow-1 d-flex align-items-center justify-content-center">
+    <div class="glass-card p-4 p-md-5 w-100" style="max-width: 480px;">
+        <div class="text-center mb-4">
+            <div class="brand-icon mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.4rem;">
+                <i class="fas fa-user-graduate"></i>
+            </div>
+            <h3 class="fw-bold text-white mb-1">Student Registration</h3>
+            <p class="text-secondary small mb-0">Track your feedback submissions and complaint tickets in one place</p>
+        </div>
+
+        <form action="{{ url_for('auth.register') }}" method="POST" novalidate>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+            <div class="mb-3">
+                <label class="form-label">Full Name</label>
+                <input type="text" class="form-control" name="full_name" placeholder="e.g. Aarav Sharma" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input type="text" class="form-control" name="username" placeholder="At least 3 characters" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">College Email</label>
+                <input type="email" class="form-control" name="email" placeholder="name@college.edu" required>
+            </div>
+            <div class="mb-4">
+                <label class="form-label">Password</label>
+                <input type="password" class="form-control" name="password" placeholder="Min 8 chars, include letter &amp; number" required>
+            </div>
+
+            <div class="d-grid mb-3">
+                <button type="submit" class="btn btn-primary-gradient btn-lg fs-6 fw-bold">Create Student Account</button>
+            </div>
+        </form>
+
+        <div class="text-center small text-secondary">
+            Already registered? <a href="{{ url_for('auth.login') }}" class="text-info fw-semibold">Sign In</a>
+        </div>
+    </div>
+</main>
+{% endblock %}

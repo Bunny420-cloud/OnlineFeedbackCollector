@@ -1,0 +1,74 @@
+{% extends "layout.html" %}
+
+{% block title %}AI Insights — FeedbackAI{% endblock %}
+
+{% block content %}
+<main class="container-fluid max-width-container py-4 flex-grow-1">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold text-white mb-0">AI Feedback Intelligence</h2>
+            <p class="small text-secondary mb-0">Sentiment classification, recurring topics, urgency alerts, and AI-synthesized action plans.</p>
+        </div>
+        {% if unanalyzed_count > 0 %}
+        <form method="POST" action="{{ url_for('admin.analyze_pending') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary-gradient btn-sm">
+                <i class="fas fa-wand-magic-sparkles me-1"></i> Analyze {{ unanalyzed_count }} Unanalyzed Record(s)
+            </button>
+        </form>
+        {% endif %}
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="glass-card h-100">
+                <div class="d-flex justify-content-between mb-2">
+                    <h5 class="fw-bold text-white"><i class="fas fa-brain text-primary me-2"></i>Executive AI Summary</h5>
+                    <span class="badge bg-dark text-info font-monospace">provider: {{ insights.provider }}</span>
+                </div>
+                <p class="text-light mb-3">{{ insights.executive_summary }}</p>
+                <h6 class="fw-bold text-white">Actionable Recommendations</h6>
+                <ul class="text-secondary mb-0">
+                    {% for rec in insights.recommendations %}<li>{{ rec }}</li>{% endfor %}
+                </ul>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="glass-card h-100">
+                <h5 class="fw-bold text-white mb-3"><i class="fas fa-fire text-warning me-2"></i>Trending Topics</h5>
+                {% if insights.top_topics %}
+                <div class="d-flex flex-wrap gap-2">
+                    {% for t in insights.top_topics %}
+                    <span class="badge bg-primary bg-opacity-10 text-info border border-info border-opacity-25 px-3 py-2">
+                        {{ t.topic }} <strong class="ms-1 text-white">({{ t.count }})</strong>
+                    </span>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="small text-secondary mb-0">No topics detected yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <h5 class="fw-bold text-white mb-3"><i class="fas fa-triangle-exclamation text-danger me-2"></i>Negative &amp; Critical Alerts</h5>
+        <div class="row g-3">
+            {% for alert in insights.negative_alerts %}
+            <div class="col-md-6">
+                <div class="p-3 rounded-3 bg-dark bg-opacity-75 border border-danger border-opacity-25">
+                    <div class="d-flex justify-content-between mb-1">
+                        <strong class="text-white">{{ alert.category }} &bull; {{ alert.department }}</strong>
+                        <span class="badge priority-badge priority-{{ alert.priority }}">{{ alert.priority|upper }}</span>
+                    </div>
+                    <p class="small text-secondary mb-2">{{ alert.summary }}</p>
+                    <a href="{{ url_for('admin.feedback_detail', feedback_id=alert.feedback_id) }}" class="small text-info">Inspect Record &rarr;</a>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12"><p class="small text-secondary mb-0">No critical alerts currently flagged.</p></div>
+            {% endfor %}
+        </div>
+    </div>
+</main>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "layout.html" %}
+
+{% block title %}Feedback Management — FeedbackAI{% endblock %}
+
+{% block content %}
+<main class="container-fluid max-width-container py-4 flex-grow-1">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-white mb-0">Feedback Management</h2>
+            <p class="small text-secondary mb-0">{{ total }} matching submission(s)</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('admin.export_csv') }}" class="btn btn-success btn-sm"><i class="fas fa-file-csv me-1"></i> CSV</a>
+            <a href="{{ url_for('admin.export_pdf') }}" class="btn btn-outline-light btn-sm border-opacity-25"><i class="fas fa-file-pdf text-danger me-1"></i> PDF</a>
+        </div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <form method="GET" action="{{ url_for('admin.feedback_management') }}" class="glass-card mb-4 p-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small">Search</label>
+                <input type="text" class="form-control form-control-sm" name="search" value="{{ filters.search }}" placeholder="Keyword, name, ref...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Category</label>
+                <select class="form-select form-select-sm" name="category_id">
+                    <option value="">All Categories</option>
+                    {% for c in categories %}<option value="{{ c.id }}" {% if filters.category_id == (c.id|string) %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Department</label>
+                <select class="form-select form-select-sm" name="department_id">
+                    <option value="">All Departments</option>
+                    {% for d in departments %}<option value="{{ d.id }}" {% if filters.department_id == (d.id|string) %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small">Rating</label>
+                <select class="form-select form-select-sm" name="rating">
+                    <option value="">Any</option>
+                    {% for r in [5,4,3,2,1] %}<option value="{{ r }}" {% if filters.rating == (r|string) %}selected{% endif %}>{{ r }}★</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Sentiment</label>
+                <select class="form-select form-select-sm" name="sentiment">
+                    <option value="">All</option>
+                    {% for s in ['positive','neutral','negative'] %}<option value="{{ s }}" {% if filters.sentiment == s %}selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary-gradient btn-sm flex-grow-1">Filter</button>
+                <a href="{{ url_for('admin.feedback_management') }}" class="btn btn-outline-light btn-sm border-opacity-25">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <!-- TABLE -->
+    <div class="glass-card p-0">
+        <div class="table-responsive">
+            <table class="table table-custom table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Ref ID</th>
+                        <th>User</th>
+                        <th>Category / Dept</th>
+                        <th>Rating</th>
+                        <th>Sentiment / Priority</th>
+                        <th>Channel</th>
+                        <th>Comments</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in feedback_list %}
+                    <tr>
+                        <td class="font-monospace small text-info">{{ item.reference_id or ('#' ~ item.id) }}</td>
+                        <td>{{ 'Anonymous' if item.is_anonymous else item.name }}</td>
+                        <td class="small">{{ item.category_name or 'Other' }}<div class="text-muted">{{ item.department_name or 'General' }}</div></td>
+                        <td><span class="badge-rating">{{ item.rating }}/5</span></td>
+                        <td>
+                            {% if item.sentiment %}<span class="badge sentiment-{{ item.sentiment }}">{{ item.sentiment }}</span>{% endif %}
+                            {% if item.ai_priority %}<span class="badge priority-badge priority-{{ item.ai_priority }}">{{ item.ai_priority }}</span>{% endif %}
+                        </td>
+                        <td><span class="badge bg-dark border border-white border-opacity-10">{{ item.submission_channel or item.source or 'web' }}</span></td>
+                        <td style="max-width:260px;"><div class="text-truncate">{{ item.comments }}</div></td>
+                        <td><a href="{{ url_for('admin.feedback_detail', feedback_id=item.id) }}" class="btn btn-outline-info btn-sm">Inspect</a></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8" class="text-center py-5 text-muted">No matching feedback records found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if total_pages > 1 %}
+        <div class="p-3 d-flex justify-content-center">
+            <ul class="pagination pagination-custom mb-0">
+                {% for p in range(1, total_pages + 1) %}
+                <li class="page-item {% if p == page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('admin.feedback_management', page=p, **filters) }}">{{ p }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</main>
+{% endblock %}

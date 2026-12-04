@@ -8,3 +8,12 @@ ENV/
 *.db
 .DS_Store
 *.log
+.pytest_cache/
+*.docx
+*.pdf
+cert_skybrisk.png
+
+.pytest_cache/
+*.docx
+*.pdf
+cert_skybrisk.png

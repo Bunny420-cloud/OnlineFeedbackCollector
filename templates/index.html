@@ -1,0 +1,258 @@
+{% extends "layout.html" %}
+
+{% block title %}FeedbackAI — Smart Campus Feedback &amp; AI Experience Platform{% endblock %}
+
+{% block content %}
+<main class="container py-4 flex-grow-1">
+
+    <!-- HERO SECTION -->
+    <section class="glass-card hero-card mb-5 p-4 p-md-5">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-primary bg-opacity-10 text-info border border-primary border-opacity-25 mb-3">
+                    <i class="fas fa-sparkles"></i>
+                    <span class="small fw-bold">AI-Powered Smart Feedback &amp; Experience Management</span>
+                </div>
+                <h1 class="hero-title mb-3">Turn Campus Voices Into <span class="gradient-text">Actionable Resolution</span></h1>
+                <p class="hero-subtitle mb-4">
+                    Submit structured or anonymous feedback via web form, QR code, or <strong>FeedbackAI Assistant</strong>.
+                    Every submission is analyzed for sentiment, topics, and urgency, then routed to the right department for resolution.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{{ url_for('public.portal') }}" class="btn btn-primary-gradient">
+                        <i class="fas fa-edit me-2"></i> Open Student Portal
+                    </a>
+                    <button type="button" id="openChatbotHeroBtn" class="btn btn-outline-info rounded-3 px-4 fw-semibold">
+                        <i class="fas fa-robot me-2"></i> Chat with FeedbackAI
+                    </button>
+                    <a href="{{ url_for('public.track_complaint') }}" class="btn btn-outline-light rounded-3 px-4 fw-semibold border-opacity-25">
+                        <i class="fas fa-magnifying-glass-location me-2"></i> Track Complaint
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="mini-kpi-card">
+                            <div class="mini-kpi-value">{{ kpis.total_feedback }}</div>
+                            <div class="mini-kpi-label">Submissions</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="mini-kpi-card">
+                            <div class="mini-kpi-value text-warning">{{ kpis.avg_rating }}<span class="fs-6 text-muted">/5</span></div>
+                            <div class="mini-kpi-label">Avg Rating</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="mini-kpi-card">
+                            <div class="mini-kpi-value text-success">{{ kpis.resolved_complaints }}</div>
+                            <div class="mini-kpi-label">Resolved Tickets</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="mini-kpi-card">
+                            <div class="mini-kpi-value text-info">{{ categories|length }}</div>
+                            <div class="mini-kpi-label">Categories</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- WORKFLOW STRIP -->
+    <section class="mb-5">
+        <div class="row g-3">
+            {% set steps = [
+                ('fa-user-graduate', '1. Submit Feedback', 'Students submit via Portal, QR code, or conversational AI Assistant—with full anonymity option.'),
+                ('fa-brain', '2. AI Intelligence', 'Gemini AI classifies sentiment, detects recurring topics, and assigns low–critical priority.'),
+                ('fa-ticket', '3. Smart Routing', 'Negative or urgent feedback opens a trackable complaint ticket routed to department staff.'),
+                ('fa-circle-check', '4. Action & Resolution', 'Staff update progress and resolution notes while admins monitor live analytics.')
+            ] %}
+            {% for icon, title, desc in steps %}
+            <div class="col-md-6 col-lg-3">
+                <div class="glass-card h-100 p-4">
+                    <div class="stat-icon icon-purple mb-3"><i class="fas {{ icon }}"></i></div>
+                    <h6 class="fw-bold text-white mb-2">{{ title }}</h6>
+                    <p class="small text-secondary mb-0">{{ desc }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- QUICK FEEDBACK FORM & PLATFORM LINKS -->
+    <section class="row g-4" id="feedbackFormCard">
+        <div class="col-lg-8">
+            <div class="glass-card">
+                <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom border-white border-opacity-10">
+                    <div>
+                        <h3 class="fw-bold mb-1"><i class="fas fa-pen-to-square text-primary me-2"></i>Feedback Form</h3>
+                        <p class="text-secondary small mb-0">Quick submission directly from home, or open the <a href="{{ url_for('public.portal') }}" class="text-info">full Student Portal</a>.</p>
+                    </div>
+                    <span class="badge bg-primary bg-opacity-25 text-info border border-primary border-opacity-25 px-3 py-2 rounded-pill">
+                        <i class="fas fa-shield-halved me-1"></i> AI Analyzed
+                    </span>
+                </div>
+
+                <div id="formAlertBox" class="alert-custom d-none"></div>
+
+                <form id="feedbackForm" novalidate>
+                    <input type="hidden" name="submission_channel" value="web">
+
+                    <div class="form-check form-switch mb-3 p-3 rounded-3 bg-dark bg-opacity-50 border border-white border-opacity-10 d-flex align-items-center justify-content-between">
+                        <label class="form-check-label fw-semibold text-white mb-0" for="isAnonymousToggle">
+                            <i class="fas fa-user-secret text-info me-2"></i> Submit Anonymously (hides your name &amp; email)
+                        </label>
+                        <input class="form-check-input ms-3" type="checkbox" role="switch" id="isAnonymousToggle" name="is_anonymous">
+                    </div>
+
+                    <div class="row g-3 mb-3" id="identityFieldsGroup">
+                        <div class="col-md-6">
+                            <label for="name" class="form-label">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name" placeholder="e.g. Aarav Sharma" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="email" name="email" placeholder="e.g. aarav@college.edu" required>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="category_id" class="form-label">Feedback Category</label>
+                            <select class="form-select" id="category_id" name="category_id">
+                                {% for cat in categories %}
+                                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="department_id" class="form-label">Department / Facility</label>
+                            <select class="form-select" id="department_id" name="department_id">
+                                <option value="">Auto-route by Category</option>
+                                {% for dept in departments %}
+                                    <option value="{{ dept.id }}">{{ dept.name }} ({{ dept.code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label d-block">Overall Rating (1 to 5 Stars) <span class="text-danger">*</span></label>
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 p-3 rounded-4 bg-dark bg-opacity-50 border border-white border-opacity-10">
+                            <div class="star-rating-wrapper">
+                                <input type="radio" id="star5" name="rating" value="5" />
+                                <label for="star5" title="5 Stars - Excellent">★</label>
+                                <input type="radio" id="star4" name="rating" value="4" />
+                                <label for="star4" title="4 Stars - Very Good">★</label>
+                                <input type="radio" id="star3" name="rating" value="3" />
+                                <label for="star3" title="3 Stars - Good">★</label>
+                                <input type="radio" id="star2" name="rating" value="2" />
+                                <label for="star2" title="2 Stars - Fair">★</label>
+                                <input type="radio" id="star1" name="rating" value="1" />
+                                <label for="star1" title="1 Star - Poor">★</label>
+                            </div>
+                            <div class="rating-badge-preview" id="ratingPreviewLabel">Select 1-5 Stars</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="comments" class="form-label">Describe Your Experience <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="comments" name="comments" rows="3" placeholder="Tell us what went well or what issue needs attention..." required></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="suggestions" class="form-label">Suggestions for Improvement <span class="text-muted small">(Optional)</span></label>
+                        <input type="text" class="form-control" id="suggestions" name="suggestions" placeholder="Any concrete suggestion for the department...">
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" id="submitBtn" class="btn btn-primary-gradient btn-lg">
+                            <i class="fas fa-paper-plane me-2"></i> Submit Feedback
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- SIDEBAR: CATEGORIES & CROSS-PLATFORM API -->
+        <div class="col-lg-4">
+            <div class="glass-card mb-4">
+                <h5 class="fw-bold mb-3"><i class="fas fa-layer-group text-warning me-2"></i>Supported Campus Areas</h5>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for cat in categories %}
+                        <a href="{{ url_for('public.portal', category=cat.id) }}" class="badge bg-dark text-light border border-white border-opacity-10 text-decoration-none py-2 px-2">
+                            {{ cat.name }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="glass-card mb-4">
+                <h5 class="fw-bold mb-2"><i class="fas fa-qrcode text-info me-2"></i>QR Quick Feedback</h5>
+                <p class="small text-secondary mb-3">
+                    Departments have unique QR codes that open the portal with the facility preselected.
+                </p>
+                <div class="d-flex gap-2 align-items-center">
+                    {% if departments %}
+                    <img src="{{ url_for('qr.department_qr_png', department_id=departments[0].id) }}" alt="Sample Department QR" class="rounded-3 bg-white p-1" style="width:76px;height:76px;">
+                    <div class="small text-secondary">
+                        Sample: <strong class="text-white">{{ departments[0].name }}</strong><br>
+                        <a href="{{ url_for('public.portal', dept=departments[0].id, channel='qr') }}" class="text-info">Test QR link &rarr;</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <h5 class="fw-bold mb-2"><i class="fas fa-plug text-primary me-2"></i>Link Any Platform</h5>
+                <p class="small text-secondary mb-3">
+                    Connect external web apps, mobile apps, or services via CORS-enabled <code>POST /api/feedback</code> &amp; <code>POST /api/chat</code>.
+                </p>
+                <button type="button" class="btn btn-outline-light w-100 rounded-3 btn-sm fw-bold py-2 border-opacity-25" data-bs-toggle="modal" data-bs-target="#platformIntegrationModal">
+                    <i class="fas fa-code me-1"></i> View Integration Snippets
+                </button>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- CROSS-PLATFORM INTEGRATION MODAL -->
+<div class="modal fade" id="platformIntegrationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content integration-modal">
+            <div class="modal-header border-bottom border-white border-opacity-10">
+                <h5 class="modal-title fw-bold text-white"><i class="fas fa-link text-primary me-2"></i>Connect FeedbackAI to Any Platform</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-secondary small mb-3">
+                    All <code>/api/*</code> endpoints support CORS and optional <code>X-API-Key</code> authentication.
+                </p>
+                <ul class="nav nav-pills mb-3 gap-2" role="tablist">
+                    <li class="nav-item"><button class="nav-link active py-1 px-3 small" data-bs-toggle="pill" data-bs-target="#js-pane" type="button">JavaScript</button></li>
+                    <li class="nav-item"><button class="nav-link py-1 px-3 small" data-bs-toggle="pill" data-bs-target="#py-pane" type="button">Python</button></li>
+                    <li class="nav-item"><button class="nav-link py-1 px-3 small" data-bs-toggle="pill" data-bs-target="#curl-pane" type="button">cURL / Chatbot</button></li>
+                </ul>
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="js-pane">
+                        <div class="d-flex justify-content-between mb-2"><span class="small text-info font-monospace">POST /api/feedback</span><button type="button" class="btn btn-sm btn-outline-info copy-snippet-btn" data-target="snippetJs"><i class="fas fa-copy me-1"></i>Copy</button></div>
+                        <pre class="integration-code" id="snippetJs"></pre>
+                    </div>
+                    <div class="tab-pane fade" id="py-pane">
+                        <div class="d-flex justify-content-between mb-2"><span class="small text-info font-monospace">POST /api/feedback</span><button type="button" class="btn btn-sm btn-outline-info copy-snippet-btn" data-target="snippetPy"><i class="fas fa-copy me-1"></i>Copy</button></div>
+                        <pre class="integration-code" id="snippetPy"></pre>
+                    </div>
+                    <div class="tab-pane fade" id="curl-pane">
+                        <div class="d-flex justify-content-between mb-2"><span class="small text-info font-monospace">POST /api/chat</span><button type="button" class="btn btn-sm btn-outline-info copy-snippet-btn" data-target="snippetCurl"><i class="fas fa-copy me-1"></i>Copy</button></div>
+                        <pre class="integration-code" id="snippetCurl"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

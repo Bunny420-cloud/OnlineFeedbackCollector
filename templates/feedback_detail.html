@@ -1,0 +1,60 @@
+{% extends "layout.html" %}
+
+{% block title %}Feedback Detail — FeedbackAI{% endblock %}
+
+{% block content %}
+<main class="container py-4 flex-grow-1">
+    <a href="{{ url_for('admin.feedback_management') }}" class="btn btn-outline-light btn-sm border-opacity-25 mb-3">
+        <i class="fas fa-arrow-left me-1"></i> Back to Feedback List
+    </a>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="glass-card">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <span class="badge bg-primary bg-opacity-25 text-info font-monospace mb-1">{{ serialized.reference_id or ('#' ~ item.id) }}</span>
+                        <h4 class="fw-bold text-white mb-0">{{ serialized.category }}</h4>
+                        <div class="small text-secondary">{{ serialized.department }} &bull; Submitted {{ serialized.date_submitted }}</div>
+                    </div>
+                    <span class="badge-rating fs-6">{{ serialized.rating }}/5 ★</span>
+                </div>
+
+                <div class="mb-3 small text-secondary">
+                    Submitted by: <strong class="text-white">{{ serialized.name }}</strong>
+                    {% if serialized.email %} ({{ serialized.email }}){% endif %}
+                    &bull; Channel: <span class="badge bg-dark">{{ serialized.source }}</span>
+                </div>
+
+                <h6 class="fw-bold text-white">Comments</h6>
+                <p class="p-3 rounded-3 bg-dark bg-opacity-50 border border-white border-opacity-10 text-light">{{ serialized.comments }}</p>
+
+                {% if serialized.suggestions %}
+                <h6 class="fw-bold text-white">Suggestions</h6>
+                <p class="p-3 rounded-3 bg-dark bg-opacity-50 border border-white border-opacity-10 text-light">{{ serialized.suggestions }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="glass-card mb-4">
+                <h5 class="fw-bold text-white mb-3"><i class="fas fa-brain text-primary me-2"></i>AI Analysis</h5>
+                <div class="d-flex gap-2 mb-3">
+                    <span class="badge sentiment-{{ serialized.sentiment or 'neutral' }}">{{ (serialized.sentiment or 'unanalyzed')|upper }}</span>
+                    <span class="badge priority-badge priority-{{ serialized.priority or 'low' }}">{{ (serialized.priority or 'low')|upper }} PRIORITY</span>
+                </div>
+                <p class="small text-light"><strong>Summary:</strong> {{ serialized.ai_summary or 'Not yet analyzed.' }}</p>
+                <p class="small text-info mb-0"><strong>Recommendation:</strong> {{ serialized.ai_recommendation or 'Run AI analysis in AI Insights.' }}</p>
+            </div>
+
+            {% if item.complaint_reference_id %}
+            <div class="glass-card">
+                <h5 class="fw-bold text-white mb-2"><i class="fas fa-ticket text-warning me-2"></i>Linked Complaint Ticket</h5>
+                <p class="small text-secondary mb-3">Ticket <strong class="text-white font-monospace">{{ item.complaint_reference_id }}</strong> is currently <span class="badge status-badge">{{ item.complaint_status }}</span>.</p>
+                <a href="{{ url_for('admin.complaint_management', search=item.complaint_reference_id) }}" class="btn btn-primary-gradient btn-sm">Manage Complaint</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</main>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+
+{% block title %}Platform Settings — FeedbackAI{% endblock %}
+
+{% block content %}
+<main class="container py-4 flex-grow-1">
+    <h2 class="fw-bold text-white mb-4">Platform Settings</h2>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="glass-card">
+                <h5 class="fw-bold text-white mb-3"><i class="fas fa-sliders text-primary me-2"></i>Organization &amp; Domain Configuration</h5>
+                <form method="POST" action="{{ url_for('admin.settings') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label">Organization / Campus Name</label>
+                        <input type="text" class="form-control" name="org_name" value="{{ settings.get('org_name', 'SPSU Smart Campus') }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Deployment Domain Preset</label>
+                        <select class="form-select" name="org_mode">
+                            {% for key, info in presets.items() %}
+                            <option value="{{ key }}" {% if settings.get('org_mode', 'college') == key %}selected{% endif %}>{{ info.label }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text text-secondary">Configures FeedbackAI for colleges, hospitals, restaurants, or businesses.</div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">Auto-Complaint Rating Threshold (1–5)</label>
+                        <input type="number" class="form-control" name="complaint_threshold_rating" min="1" max="5" value="{{ settings.get('complaint_threshold_rating', '3') }}">
+                        <div class="form-text text-secondary">Submissions at or below this rating automatically open a trackable complaint ticket.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary-gradient">Save Settings</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="glass-card">
+                <h5 class="fw-bold text-white mb-3"><i class="fas fa-heart-pulse text-success me-2"></i>System Status</h5>
+                <p class="small text-secondary mb-2">Check live AI provider, database backend, and API key status at <a href="{{ url_for('api.health') }}" target="_blank" class="text-info font-monospace">/api/health</a>.</p>
+                <ul class="list-unstyled small text-secondary mb-0">
+                    <li><i class="fas fa-shield-halved text-info me-2"></i>CSRF Protection: Enabled</li>
+                    <li><i class="fas fa-gauge-high text-info me-2"></i>Rate Limiting: Enabled</li>
+                    <li><i class="fas fa-key text-info me-2"></i>Secrets loaded via environment variables</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

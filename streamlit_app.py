@@ -123,7 +123,7 @@ with tab2:
             
             st.divider()
             
-            # Charts & Table Filter
+            # Charts
             col_chart1, col_chart2 = st.columns(2)
             with col_chart1:
                 st.markdown("### Rating Distribution")
